@@ -12,7 +12,7 @@ describe("Workbench Store", () => {
     useWorkbenchStore.getState().setBearerToken("spazi-secret-jwt", "spazicrm-local");
     expect(useWorkbenchStore.getState().getActiveBearerToken()).toBe("spazi-secret-jwt");
 
-    useWorkbenchStore.getState().selectProfile("mcp-http-template");
+    useWorkbenchStore.getState().selectProfile("apigw-catalog-mcp");
     expect(useWorkbenchStore.getState().getActiveBearerToken()).toBe("");
 
     const rawPersisted = localStorage.getItem("agent-chat-workbench-v1") ?? "";
@@ -21,9 +21,9 @@ describe("Workbench Store", () => {
 
   it("when switching from SpaziCRM to MCP profile updates activeView to mcp", () => {
     useWorkbenchStore.getState().setActiveView("billing");
-    useWorkbenchStore.getState().selectProfile("mcp-http-template");
+    useWorkbenchStore.getState().selectProfile("apigw-catalog-mcp");
 
-    expect(useWorkbenchStore.getState().activeProfileId).toBe("mcp-http-template");
+    expect(useWorkbenchStore.getState().activeProfileId).toBe("apigw-catalog-mcp");
     expect(useWorkbenchStore.getState().activeView).toBe("mcp");
   });
 

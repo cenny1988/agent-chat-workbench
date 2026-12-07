@@ -112,23 +112,6 @@ export const DEFAULT_PROFILES: AgentProfile[] = [
     },
   },
   {
-    id: "mcp-http-template",
-    name: "MCP Server HTTP (Explorer)",
-    description: "Connessione diretta a un MCP Server Streamable-HTTP (tools/list + tools/call).",
-    adapter: "mcp-http",
-    baseUrl: "http://127.0.0.1:8080",
-    chatPath: "/mcp",
-    capabilities: {
-      chat: true,
-      transparency: true,
-      multiTenantContext: false,
-      billing: false,
-      evals: false,
-      mcpTools: true,
-      streaming: false,
-    },
-  },
-  {
     id: "agui-agent-template",
     name: "SpaziCRM AI (AG-UI Streaming SSE)",
     description: "Streaming SSE standard AG-UI sullo stesso backend SpaziCRM AI (/api/v1/ag-ui via Vite proxy).",
