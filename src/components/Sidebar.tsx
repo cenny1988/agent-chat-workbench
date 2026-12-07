@@ -23,6 +23,7 @@ interface SidebarProps {
   activeProfile: AgentProfile;
   health?: HealthStatus;
   healthLoading: boolean;
+  onRetryHealth?: () => void;
 }
 
 const TENANT_PROJECT_PRESETS = [
@@ -31,7 +32,7 @@ const TENANT_PROJECT_PRESETS = [
   { label: "Roma - Immobili (altro tenant)", tenantId: "agenzia-roma", projectId: "proj-roma-immobili" },
 ];
 
-export function Sidebar({ activeProfile, health, healthLoading }: SidebarProps) {
+export function Sidebar({ activeProfile, health, healthLoading, onRetryHealth }: SidebarProps) {
   const {
     profiles,
     activeProfileId,
@@ -112,23 +113,37 @@ export function Sidebar({ activeProfile, health, healthLoading }: SidebarProps) 
             <p className="text-[11px] text-slate-400">Multi-Agent & MCP Console</p>
           </div>
         </div>
-        <div className="mt-3 flex items-center justify-between rounded-lg border border-slate-800 bg-slate-900/70 px-2.5 py-1.5 text-xs">
-          <span className="flex items-center gap-1.5 text-slate-300">
-            <Activity className="h-3.5 w-3.5 text-slate-400" />
-            Stato backend
-          </span>
-          {healthLoading ? (
-            <Badge tone="neutral">Verifica...</Badge>
-          ) : health?.ok ? (
-            <Badge tone="success">
-              <CheckCircle2 className="h-3 w-3" />
-              {health.appMode ?? "Online"}
-            </Badge>
-          ) : (
-            <Badge tone="danger">
-              <XCircle className="h-3 w-3" />
-              Offline
-            </Badge>
+        <div className="mt-3 rounded-lg border border-slate-800 bg-slate-900/70 px-2.5 py-1.5 text-xs">
+          <div className="flex items-center justify-between">
+            <span className="flex items-center gap-1.5 text-slate-300">
+              <Activity className="h-3.5 w-3.5 text-slate-400" />
+              Stato backend
+            </span>
+            {healthLoading ? (
+              <Badge tone="neutral">Verifica...</Badge>
+            ) : health?.ok ? (
+              <Badge tone="success">
+                <CheckCircle2 className="h-3 w-3" />
+                {health.appMode ?? "Online"}
+              </Badge>
+            ) : (
+              <button
+                type="button"
+                onClick={onRetryHealth}
+                title={health?.detail || "Clicca per riprovare"}
+                className="cursor-pointer"
+              >
+                <Badge tone="danger">
+                  <XCircle className="h-3 w-3" />
+                  Offline
+                </Badge>
+              </button>
+            )}
+          </div>
+          {!healthLoading && health && !health.ok && health.detail && (
+            <p className="mt-1 truncate text-[10px] text-rose-300/90" title={health.detail}>
+              {health.detail}
+            </p>
           )}
         </div>
       </div>

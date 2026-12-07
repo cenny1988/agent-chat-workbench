@@ -88,6 +88,7 @@ async function ensureMcpSession(auth: AdapterRequestAuth): Promise<string | unde
         }),
       });
       const sessionId = initResp.headers?.get("mcp-session-id") ?? undefined;
+      await initResp.body?.cancel().catch(() => undefined);
       if (initResp.ok && sessionId) {
         mcpSessionsByKey.set(cacheKey, sessionId);
         await fetch(url, {

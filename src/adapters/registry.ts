@@ -22,7 +22,7 @@ export const DEFAULT_PROFILES: AgentProfile[] = [
     name: "SpaziCRM AI (Bedrock + AgentCore)",
     description: "Agente CRM immobiliare multi-tenant con Fonti RAG, Guardrails, FinOps Billing ed Evals.",
     adapter: "spazicrm",
-    baseUrl: "http://127.0.0.1:8000",
+    baseUrl: "",
     chatPath: "/api/v1/chat",
     capabilities: {
       chat: true,

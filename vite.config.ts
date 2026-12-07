@@ -8,6 +8,10 @@ export default defineConfig({
     port: 5173,
     host: "localhost",
     proxy: {
+      "/api": {
+        target: "http://127.0.0.1:8000",
+        changeOrigin: true,
+      },
       "/proxy/apigw-mcp": {
         target: "http://127.0.0.1:8001",
         changeOrigin: true,

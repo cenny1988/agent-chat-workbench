@@ -27,7 +27,7 @@ export function App() {
   const healthQuery = useQuery({
     queryKey: ["health", activeProfile.id, activeProfile.baseUrl, activeProfile.chatPath, authRevision],
     queryFn: () => adapter.checkHealth({ profile: activeProfile, context, bearerToken }),
-    refetchInterval: 30_000,
+    refetchInterval: (query) => (query.state.data?.ok ? 30_000 : 5_000),
     retry: false,
   });
 
@@ -43,6 +43,7 @@ export function App() {
         activeProfile={activeProfile}
         health={healthQuery.data}
         healthLoading={healthQuery.isLoading}
+        onRetryHealth={() => void healthQuery.refetch()}
       />
 
       {activeView === "chat" && (
