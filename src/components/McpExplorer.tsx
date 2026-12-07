@@ -70,12 +70,12 @@ export function McpExplorer({ profile }: McpExplorerProps) {
   };
 
   return (
-    <div className="flex-1 overflow-y-auto bg-slate-950 p-6">
+    <div className="min-w-0 flex-1 overflow-y-auto bg-slate-950 p-3 sm:p-6">
       <div className="mx-auto max-w-6xl space-y-5">
-        <div className="flex items-center justify-between">
-          <div>
-            <h2 className="text-lg font-bold text-slate-100">MCP Tool Explorer (Streamable-HTTP)</h2>
-            <p className="text-xs text-slate-400">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div className="min-w-0">
+            <h2 className="text-base font-bold text-slate-100 sm:text-lg">MCP Tool Explorer (Streamable-HTTP)</h2>
+            <p className="break-all text-xs text-slate-400">
               Endpoint: <code className="text-sky-300">{profile.baseUrl}{profile.chatPath}</code>
             </p>
           </div>
@@ -132,9 +132,9 @@ export function McpExplorer({ profile }: McpExplorerProps) {
               </div>
             ) : (
               <>
-                <div className="flex items-center justify-between">
-                  <div>
-                    <h3 className="font-mono text-sm font-semibold text-sky-300">{selectedTool.name}</h3>
+                <div className="flex flex-wrap items-start justify-between gap-3">
+                  <div className="min-w-0 flex-1">
+                    <h3 className="break-all font-mono text-sm font-semibold text-sky-300">{selectedTool.name}</h3>
                     <p className="text-xs text-slate-400">{selectedTool.description}</p>
                   </div>
                   <Button size="sm" disabled={callMutation.isPending} onClick={handleExecute}>

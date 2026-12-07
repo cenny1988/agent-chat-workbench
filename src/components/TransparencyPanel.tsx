@@ -8,6 +8,7 @@ import {
   GitBranch,
   ShieldCheck,
   Wrench,
+  X,
   XCircle,
 } from "lucide-react";
 import type { NormalizedAgentTurn } from "../types/normalized";
@@ -18,9 +19,10 @@ type InspectorTab = "tools" | "citations" | "guardrails" | "finops";
 
 interface TransparencyPanelProps {
   turn: NormalizedAgentTurn | null;
+  onClose?: () => void;
 }
 
-export function TransparencyPanel({ turn }: TransparencyPanelProps) {
+export function TransparencyPanel({ turn, onClose }: TransparencyPanelProps) {
   const [tab, setTab] = useState<InspectorTab>("tools");
 
   const tabs: Array<{ id: InspectorTab; label: string; icon: typeof Wrench; count?: number }> = [
@@ -31,14 +33,26 @@ export function TransparencyPanel({ turn }: TransparencyPanelProps) {
   ];
 
   return (
-    <aside className="flex h-full w-96 shrink-0 flex-col border-l border-slate-800 bg-slate-950/90">
-      <div className="border-b border-slate-800 px-4 py-3">
-        <h2 className="text-xs font-semibold uppercase tracking-wider text-slate-300">
-          Trasparenza & Provenienza Dati
-        </h2>
-        <p className="mt-0.5 text-[11px] text-slate-400">
-          {turn?.traceId ? `Trace: ${turn.traceId}` : "Seleziona una risposta per ispezionare fonti e costi"}
-        </p>
+    <aside className="flex h-full w-full flex-col border-l border-slate-800 bg-slate-950/95">
+      <div className="flex items-start justify-between gap-2 border-b border-slate-800 px-4 py-3">
+        <div className="min-w-0">
+          <h2 className="truncate text-xs font-semibold uppercase tracking-wider text-slate-300">
+            Trasparenza & Provenienza Dati
+          </h2>
+          <p className="mt-0.5 truncate text-[11px] text-slate-400">
+            {turn?.traceId ? `Trace: ${turn.traceId}` : "Seleziona una risposta per ispezionare fonti e costi"}
+          </p>
+        </div>
+        {onClose && (
+          <button
+            type="button"
+            onClick={onClose}
+            aria-label="Chiudi pannello Trasparenza"
+            className="rounded-lg p-1 text-slate-400 hover:bg-slate-800 hover:text-slate-100 cursor-pointer"
+          >
+            <X className="h-4 w-4" />
+          </button>
+        )}
       </div>
 
       <div className="grid grid-cols-4 border-b border-slate-800 bg-slate-900/50 p-1">

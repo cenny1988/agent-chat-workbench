@@ -56,11 +56,11 @@ export function EvalDashboard({ profile }: EvalDashboardProps) {
   const errorObj = compareMutation.error ?? runMutation.error ?? latestQuery.error;
 
   return (
-    <div className="flex-1 overflow-y-auto bg-slate-950 p-6">
+    <div className="min-w-0 flex-1 overflow-y-auto bg-slate-950 p-3 sm:p-6">
       <div className="mx-auto max-w-6xl space-y-5">
         <div className="flex flex-wrap items-center justify-between gap-3">
-          <div>
-            <h2 className="text-lg font-bold text-slate-100">Agent Evaluation & Quality Gates</h2>
+          <div className="min-w-0">
+            <h2 className="text-base font-bold text-slate-100 sm:text-lg">Agent Evaluation & Quality Gates</h2>
             <p className="text-xs text-slate-400">
               Golden dataset multi-tenant (Tool F1, Grounding, Citations, Isolamento Cross-Project/Tenant, Guardrails PII)
             </p>
@@ -118,7 +118,7 @@ export function EvalDashboard({ profile }: EvalDashboardProps) {
 
         {comparison && (
           <Card className="overflow-hidden p-0">
-            <div className="flex items-center justify-between border-b border-slate-800 px-4 py-3">
+            <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-800 px-4 py-3">
               <h3 className="text-xs font-semibold uppercase tracking-wider text-sky-300">
                 Confronto A/B Topologie (single vs multi)
               </h3>
@@ -132,7 +132,7 @@ export function EvalDashboard({ profile }: EvalDashboardProps) {
               </div>
             </div>
             <div className="overflow-x-auto">
-              <table className="w-full text-left text-xs">
+              <table className="w-full min-w-[540px] text-left text-xs">
                 <thead className="border-b border-slate-800 bg-slate-900/90 text-[11px] uppercase text-slate-400">
                   <tr>
                     <th className="px-4 py-2">Metrica</th>
@@ -225,7 +225,7 @@ export function EvalDashboard({ profile }: EvalDashboardProps) {
 
         {report && (
           <>
-            <div className="grid grid-cols-1 gap-4 md:grid-cols-4">
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
               <Card>
                 <div className="text-xs text-slate-400">Quality Gates</div>
                 <div className="mt-2 flex items-center gap-2">
@@ -284,7 +284,7 @@ export function EvalDashboard({ profile }: EvalDashboardProps) {
                 Risultati per Scenario ({report.results.length})
               </div>
               <div className="overflow-x-auto">
-                <table className="w-full text-left text-xs">
+                <table className="w-full min-w-[620px] text-left text-xs">
                   <thead className="border-b border-slate-800 bg-slate-900/90 text-[11px] uppercase text-slate-400">
                     <tr>
                       <th className="px-3 py-2.5">ID</th>

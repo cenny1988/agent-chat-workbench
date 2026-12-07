@@ -43,6 +43,8 @@ describe("Agent Chat Workbench UI", () => {
     expect(screen.getByText("FinOps & Billing")).toBeInTheDocument();
     expect(screen.getByText("Eval Scorecard")).toBeInTheDocument();
     expect(screen.getByLabelText("Tenant e Progetto")).toBeInTheDocument();
+    expect(screen.getByLabelText("Apri menu navigazione")).toBeInTheDocument();
+    expect(screen.getByLabelText("Apri pannello Trasparenza")).toBeInTheDocument();
   });
 
   it("when sending message in ChatPane renders assistant reply and handles RFC 9457 errors", async () => {

@@ -11,6 +11,7 @@ import {
   Shield,
   Trash2,
   Wrench,
+  X,
   XCircle,
 } from "lucide-react";
 import { isValidHttpUrl } from "../adapters/http";
@@ -24,6 +25,7 @@ interface SidebarProps {
   health?: HealthStatus;
   healthLoading: boolean;
   onRetryHealth?: () => void;
+  onClose?: () => void;
 }
 
 const TENANT_PROJECT_PRESETS = [
@@ -32,7 +34,7 @@ const TENANT_PROJECT_PRESETS = [
   { label: "Roma - Immobili (altro tenant)", tenantId: "agenzia-roma", projectId: "proj-roma-immobili" },
 ];
 
-export function Sidebar({ activeProfile, health, healthLoading, onRetryHealth }: SidebarProps) {
+export function Sidebar({ activeProfile, health, healthLoading, onRetryHealth, onClose }: SidebarProps) {
   const {
     profiles,
     activeProfileId,
@@ -130,7 +132,10 @@ export function Sidebar({ activeProfile, health, healthLoading, onRetryHealth }:
       >
         <button
           type="button"
-          onClick={() => selectProfile(prof.id)}
+          onClick={() => {
+            selectProfile(prof.id);
+            onClose?.();
+          }}
           className="min-w-0 flex-1 text-left cursor-pointer"
         >
           <div className="truncate text-xs font-semibold text-slate-100">{prof.name}</div>
@@ -158,16 +163,28 @@ export function Sidebar({ activeProfile, health, healthLoading, onRetryHealth }:
   const currentPresetValue = `${context.tenantId}|${context.projectId}`;
 
   return (
-    <aside className="flex h-full w-72 shrink-0 flex-col border-r border-slate-800 bg-slate-950/90">
+    <aside className="flex h-full w-full flex-col border-r border-slate-800 bg-slate-950/95">
       <div className="border-b border-slate-800 p-4">
-        <div className="flex items-center gap-2">
-          <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-sky-500/15 text-sky-400">
-            <Bot className="h-5 w-5" />
+        <div className="flex items-center justify-between gap-2">
+          <div className="flex min-w-0 items-center gap-2">
+            <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-sky-500/15 text-sky-400">
+              <Bot className="h-5 w-5" />
+            </div>
+            <div className="min-w-0">
+              <h1 className="truncate text-sm font-bold tracking-tight text-slate-100">Agent Chat Workbench</h1>
+              <p className="truncate text-[11px] text-slate-400">Multi-Agent & MCP Console</p>
+            </div>
           </div>
-          <div>
-            <h1 className="text-sm font-bold tracking-tight text-slate-100">Agent Chat Workbench</h1>
-            <p className="text-[11px] text-slate-400">Multi-Agent & MCP Console</p>
-          </div>
+          {onClose && (
+            <button
+              type="button"
+              onClick={onClose}
+              aria-label="Chiudi menu"
+              className="rounded-lg p-1 text-slate-400 hover:bg-slate-800 hover:text-slate-100 lg:hidden cursor-pointer"
+            >
+              <X className="h-4 w-4" />
+            </button>
+          )}
         </div>
         <div className="mt-3 rounded-lg border border-slate-800 bg-slate-900/70 px-2.5 py-1.5 text-xs">
           <div className="flex items-center justify-between">
@@ -221,7 +238,10 @@ export function Sidebar({ activeProfile, health, healthLoading, onRetryHealth }:
                   <button
                     key={item.id}
                     type="button"
-                    onClick={() => setActiveView(item.id)}
+                    onClick={() => {
+                      setActiveView(item.id);
+                      onClose?.();
+                    }}
                     className={cn(
                       "flex w-full items-center gap-2 rounded-lg px-2.5 py-2 text-left text-sm transition-colors cursor-pointer",
                       active

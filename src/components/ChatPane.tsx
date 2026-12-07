@@ -7,6 +7,7 @@ import {
   CheckCircle2,
   Coins,
   Loader2,
+  PanelRight,
   RotateCcw,
   Send,
   ShieldAlert,
@@ -23,9 +24,19 @@ import { cn } from "../lib/cn";
 
 interface ChatPaneProps {
   profile: AgentProfile;
+  showInspectorToggle?: boolean;
+  inspectorOpen?: boolean;
+  onToggleInspector?: () => void;
+  onInspectTurn?: () => void;
 }
 
-export function ChatPane({ profile }: ChatPaneProps) {
+export function ChatPane({
+  profile,
+  showInspectorToggle = false,
+  inspectorOpen = false,
+  onToggleInspector,
+  onInspectTurn,
+}: ChatPaneProps) {
   const {
     context,
     bearerTokensByProfile,
@@ -138,36 +149,50 @@ export function ChatPane({ profile }: ChatPaneProps) {
   };
 
   return (
-    <div className="flex h-full min-w-0 flex-1 flex-col bg-slate-950">
-      <header className="flex items-center justify-between border-b border-slate-800 px-5 py-3">
-        <div className="min-w-0">
-          <div className="flex items-center gap-2">
+    <div className="flex h-full min-h-0 min-w-0 flex-1 flex-col bg-slate-950">
+      <header className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-800 px-3 py-2.5 sm:px-5 sm:py-3">
+        <div className="min-w-0 flex-1">
+          <div className="flex flex-wrap items-center gap-1.5 sm:gap-2">
             <h2 className="truncate text-sm font-semibold text-slate-100">{profile.name}</h2>
             <Badge tone="info">{profile.adapter}</Badge>
             {profile.capabilities.multiTenantContext && (
-              <Badge tone="neutral">
+              <Badge tone="neutral" className="hidden sm:inline-flex">
                 {context.tenantId} / {context.projectId} ({context.role})
               </Badge>
             )}
           </div>
-          <p className="mt-0.5 text-xs text-slate-400">
+          <p className="mt-0.5 truncate text-xs text-slate-400">
             Sessione attiva: <code className="text-sky-300">{sessionId}</code>
           </p>
         </div>
 
-        <Button
-          variant="secondary"
-          size="sm"
-          onClick={startNewSession}
-          title="Avvia nuova sessione conversazionale mantenendo la memoria long-term sul backend"
-        >
-          <RotateCcw className="h-3.5 w-3.5" />
-          Nuova sessione
-        </Button>
+        <div className="flex shrink-0 items-center gap-1.5">
+          {showInspectorToggle && onToggleInspector && (
+            <Button
+              variant={inspectorOpen ? "secondary" : "ghost"}
+              size="sm"
+              className="hidden lg:inline-flex"
+              onClick={onToggleInspector}
+              title="Mostra o nascondi pannello Trasparenza & Provenienza Dati"
+            >
+              <PanelRight className="h-3.5 w-3.5" />
+              <span>Trasparenza</span>
+            </Button>
+          )}
+          <Button
+            variant="secondary"
+            size="sm"
+            onClick={startNewSession}
+            title="Avvia nuova sessione conversazionale mantenendo la memoria long-term sul backend"
+          >
+            <RotateCcw className="h-3.5 w-3.5" />
+            <span className="hidden sm:inline">Nuova sessione</span>
+          </Button>
+        </div>
       </header>
 
       {profile.quickPrompts && profile.quickPrompts.length > 0 && (
-        <div className="flex items-center gap-1.5 overflow-x-auto border-b border-slate-800/80 bg-slate-900/40 px-4 py-2">
+        <div className="flex items-center gap-1.5 overflow-x-auto border-b border-slate-800/80 bg-slate-900/40 px-3 py-2 sm:px-4">
           <Sparkles className="h-3.5 w-3.5 shrink-0 text-sky-400" />
           {profile.quickPrompts.map((qp) => (
             <button
@@ -183,7 +208,7 @@ export function ChatPane({ profile }: ChatPaneProps) {
         </div>
       )}
 
-      <div className="flex-1 space-y-4 overflow-y-auto px-5 py-4">
+      <div className="min-w-0 flex-1 space-y-4 overflow-y-auto px-3 py-3 sm:px-5 sm:py-4">
         {turns.length === 0 && (
           <div className="mx-auto mt-10 max-w-lg rounded-2xl border border-dashed border-slate-800 bg-slate-900/40 p-6 text-center">
             <h3 className="text-sm font-semibold text-slate-200">Pronto a interrogare l&apos;agente</h3>
@@ -204,10 +229,13 @@ export function ChatPane({ profile }: ChatPaneProps) {
             <div key={turn.id} className={cn("flex", isUser ? "justify-end" : "justify-start")}>
               <div
                 onClick={() => {
-                  if (turn.role === "assistant") selectTurn(turn.id);
+                  if (turn.role === "assistant") {
+                    selectTurn(turn.id);
+                    onInspectTurn?.();
+                  }
                 }}
                 className={cn(
-                  "max-w-[85%] rounded-2xl border px-4 py-3 text-sm",
+                  "min-w-0 max-w-[95%] sm:max-w-[85%] rounded-2xl border px-3.5 py-2.5 sm:px-4 sm:py-3 text-sm",
                   isUser && "border-sky-500/40 bg-sky-500/15 text-slate-100",
                   isError && "border-rose-700/70 bg-rose-950/60 text-rose-200",
                   turn.role === "assistant" &&
@@ -357,7 +385,7 @@ export function ChatPane({ profile }: ChatPaneProps) {
 
         {sending && streamingText && (
           <div className="flex justify-start">
-            <div className="max-w-[85%] rounded-2xl border border-sky-500/40 bg-slate-900/90 px-4 py-3 text-sm text-slate-100">
+            <div className="min-w-0 max-w-[95%] sm:max-w-[85%] rounded-2xl border border-sky-500/40 bg-slate-900/90 px-3.5 py-2.5 sm:px-4 sm:py-3 text-sm text-slate-100">
               <div className="markdown-body leading-relaxed">
                 <ReactMarkdown remarkPlugins={[remarkGfm]}>{streamingText}</ReactMarkdown>
               </div>
@@ -378,7 +406,7 @@ export function ChatPane({ profile }: ChatPaneProps) {
         <div ref={bottomRef} />
       </div>
 
-      <form onSubmit={handleSubmit} className="border-t border-slate-800 bg-slate-950 p-3.5">
+      <form onSubmit={handleSubmit} className="border-t border-slate-800 bg-slate-950 p-2.5 sm:p-3.5">
         <div className="flex items-end gap-2 rounded-xl border border-slate-700 bg-slate-900/90 p-2 focus-within:border-sky-500">
           <textarea
             rows={2}
@@ -391,7 +419,7 @@ export function ChatPane({ profile }: ChatPaneProps) {
               }
             }}
             placeholder="Scrivi una richiesta all'agente (Invio per inviare, Shift+Invio per andare a capo)..."
-            className="max-h-40 flex-1 resize-none bg-transparent px-2 py-1 text-sm text-slate-100 placeholder:text-slate-500 focus:outline-none"
+            className="max-h-40 min-w-0 flex-1 resize-none bg-transparent px-2 py-1 text-sm text-slate-100 placeholder:text-slate-500 focus:outline-none"
           />
           <Button type="submit" disabled={sending || !prompt.trim()}>
             <Send className="h-4 w-4" />

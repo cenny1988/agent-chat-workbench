@@ -35,11 +35,28 @@
   color: rgb(125 211 252);
 }
 
+.markdown-body {
+  overflow-wrap: anywhere;
+  min-width: 0;
+}
+
+.markdown-body pre {
+  max-width: 100%;
+  overflow-x: auto;
+  border-radius: 0.5rem;
+  background-color: rgb(2 6 23);
+  padding: 0.65rem;
+  margin: 0.5rem 0;
+}
+
 .markdown-body table {
-  width: 100%;
+  display: block;
+  max-width: 100%;
+  overflow-x: auto;
   border-collapse: collapse;
   margin: 0.6rem 0;
-  font-size: 0.875rem;
+  font-size: 0.8125rem;
+  white-space: nowrap;
 }
 
 .markdown-body th,
