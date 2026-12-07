@@ -130,19 +130,36 @@ export const DEFAULT_PROFILES: AgentProfile[] = [
   },
   {
     id: "agui-agent-template",
-    name: "AG-UI Agent (LangGraph / Strands SSE)",
-    description: "Template standard AG-UI SSE per futuri agenti LangGraph, Strands o CopilotKit.",
+    name: "SpaziCRM AI (AG-UI Streaming SSE)",
+    description: "Streaming SSE standard AG-UI sullo stesso backend SpaziCRM AI (/api/v1/ag-ui via Vite proxy).",
     adapter: "ag-ui",
-    baseUrl: "http://127.0.0.1:8100",
-    chatPath: "/ag-ui",
+    baseUrl: "",
+    chatPath: "/api/v1/ag-ui",
     capabilities: {
       chat: true,
       transparency: true,
-      multiTenantContext: false,
+      multiTenantContext: true,
       billing: false,
       evals: false,
       mcpTools: false,
       streaming: true,
     },
+    quickPrompts: [
+      {
+        label: "Stream: Confronto 3 Uffici",
+        prompt:
+          "Confronta OFF-104, OFF-107 e OFF-112 per TechNova includendo costi annui, posti auto e visite.",
+      },
+      {
+        label: "Stream: Ricerca CRM + Visite",
+        prompt:
+          "Ho il cliente TechNova che cerca un ufficio in affitto a Milano tra 180 e 250 mq, max 5.500 €/mese, con sala riunioni e vicino alla metro. Cosa abbiamo di disponibile e chi ha già visitato quegli spazi?",
+      },
+      {
+        label: "Stream: Policy Sconto 10%",
+        prompt:
+          "Per l'ufficio OFF-104 possiamo applicare uno sconto del 10% sul canone del primo anno e che deposito cauzionale prevede il contratto commerciale standard?",
+      },
+    ],
   },
 ];

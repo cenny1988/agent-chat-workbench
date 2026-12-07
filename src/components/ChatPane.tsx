@@ -42,6 +42,7 @@ export function ChatPane({ profile }: ChatPaneProps) {
 
   const [prompt, setPrompt] = useState("");
   const [sending, setSending] = useState(false);
+  const [streamingText, setStreamingText] = useState("");
   const [decidingApprovalId, setDecidingApprovalId] = useState<string | null>(null);
   const [approvalErrors, setApprovalErrors] = useState<Record<string, string>>({});
   const bottomRef = useRef<HTMLDivElement | null>(null);
@@ -49,9 +50,9 @@ export function ChatPane({ profile }: ChatPaneProps) {
 
   useEffect(() => {
     if (typeof bottomRef.current?.scrollIntoView === "function") {
-      bottomRef.current.scrollIntoView({ behavior: "smooth" });
+      bottomRef.current.scrollIntoView({ behavior: streamingText ? "auto" : "smooth" });
     }
-  }, [turns.length, sending]);
+  }, [turns.length, sending, streamingText]);
 
   const sendPrompt = async (textToSend: string) => {
     const clean = textToSend.trim();
@@ -69,6 +70,7 @@ export function ChatPane({ profile }: ChatPaneProps) {
     };
     appendTurn(profile.id, userTurn);
     setPrompt("");
+    setStreamingText("");
     setSending(true);
 
     try {
@@ -80,6 +82,7 @@ export function ChatPane({ profile }: ChatPaneProps) {
         context,
         bearerToken,
         idempotencyKey: `ui-${crypto.randomUUID()}`,
+        onStreamDelta: (chunk) => setStreamingText((prev) => prev + chunk),
       });
       appendTurn(profile.id, reply);
     } catch (err) {
@@ -94,6 +97,7 @@ export function ChatPane({ profile }: ChatPaneProps) {
         graphSteps: [],
       });
     } finally {
+      setStreamingText("");
       setSending(false);
     }
   };
@@ -351,7 +355,21 @@ export function ChatPane({ profile }: ChatPaneProps) {
           );
         })}
 
-        {sending && (
+        {sending && streamingText && (
+          <div className="flex justify-start">
+            <div className="max-w-[85%] rounded-2xl border border-sky-500/40 bg-slate-900/90 px-4 py-3 text-sm text-slate-100">
+              <div className="markdown-body leading-relaxed">
+                <ReactMarkdown remarkPlugins={[remarkGfm]}>{streamingText}</ReactMarkdown>
+              </div>
+              <div className="mt-2 flex items-center gap-1.5 text-[11px] text-sky-400">
+                <Loader2 className="h-3 w-3 animate-spin" />
+                Streaming AG-UI SSE...
+              </div>
+            </div>
+          </div>
+        )}
+
+        {sending && !streamingText && (
           <div className="flex items-center gap-2 text-xs text-slate-400">
             <Loader2 className="h-4 w-4 animate-spin text-sky-400" />
             Esecuzione grafo agente e verifica Guardrails...

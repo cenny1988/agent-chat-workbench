@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { parseAguiEventLines } from "../src/adapters/aguiAdapter";
+import { aguiAdapter, parseAguiEventLines } from "../src/adapters/aguiAdapter";
 import { genericRestAdapter } from "../src/adapters/genericRestAdapter";
 import { isValidHttpUrl } from "../src/adapters/http";
 import { clearMcpSessionCache, mcpHttpAdapter } from "../src/adapters/mcpHttpAdapter";
@@ -114,6 +114,47 @@ describe("Adapter Layer", () => {
     expect(parsed.graphSteps).toEqual(["supervisor_router"]);
     expect(parsed.toolCalls[0].toolName).toBe("search_properties");
     expect(parsed.toolCalls[0].arguments).toEqual({ city: "Milano" });
+  });
+
+  it("when calling aguiAdapter on /api/v1/ag-ui checks /api/v1/health and sends tenant context headers", async () => {
+    const fetchMock = vi
+      .fn()
+      .mockResolvedValueOnce({
+        ok: true,
+        headers: new Headers({ "content-type": "application/json" }),
+        json: async () => ({ status: "ok" }),
+      })
+      .mockResolvedValueOnce({
+        ok: true,
+        headers: new Headers({ "content-type": "text/event-stream" }),
+        text: async () =>
+          [
+            'data: {"type":"STEP_STARTED","stepName":"agent_orchestrator"}',
+            'data: {"type":"TEXT_MESSAGE_CONTENT","delta":"Ciao "}',
+            'data: {"type":"TEXT_MESSAGE_CONTENT","delta":"in streaming"}',
+            "data: [DONE]",
+          ].join("\n"),
+      });
+    vi.stubGlobal("fetch", fetchMock);
+
+    const aguiProfile = DEFAULT_PROFILES.find((p) => p.adapter === "ag-ui")!;
+    const health = await aguiAdapter.checkHealth({
+      profile: aguiProfile,
+      context: DEFAULT_PROFILES[0].defaultContext!,
+    });
+    expect(health.ok).toBe(true);
+    expect(fetchMock.mock.calls[0][0]).toBe("/api/v1/health");
+
+    const turn = await aguiAdapter.sendMessage({
+      profile: aguiProfile,
+      prompt: "Mostrami OFF-104",
+      sessionId: "s-agui",
+      context: DEFAULT_PROFILES[0].defaultContext!,
+    });
+    expect(turn.content).toBe("Ciao in streaming");
+    expect(turn.graphSteps).toEqual(["agent_orchestrator"]);
+    const [, init] = fetchMock.mock.calls[1] as [string, RequestInit];
+    expect((init.headers as Record<string, string>)["X-Tenant-Id"]).toBe("agenzia-milano");
   });
 
   it("when bearerToken is set sends Authorization Bearer header instead of X-Tenant headers", async () => {

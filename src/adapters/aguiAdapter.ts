@@ -20,6 +20,11 @@ function buildAuthHeaders(auth: AdapterRequestAuth): Record<string, string> {
   };
   if (auth.bearerToken?.trim()) {
     headers.Authorization = `Bearer ${auth.bearerToken.trim()}`;
+  } else if (auth.profile.capabilities.multiTenantContext) {
+    headers["X-Tenant-Id"] = auth.context.tenantId;
+    headers["X-Project-Id"] = auth.context.projectId;
+    headers["X-Actor-Id"] = auth.context.actorId;
+    headers["X-Actor-Role"] = auth.context.role;
   }
   return headers;
 }
@@ -154,10 +159,12 @@ async function readAllSseLines(
 export const aguiAdapter: AgentAdapter = {
   async checkHealth(auth): Promise<HealthStatus> {
     const base = trimTrailingSlash(auth.profile.baseUrl);
+    const healthPath = auth.profile.chatPath?.startsWith("/api/v1/") ? "/api/v1/health" : "/health";
     try {
-      const resp = await fetch(`${base}/health`, { method: "GET" });
+      const resp = await fetch(`${base}${healthPath}`, { method: "GET" });
       return {
         ok: resp.ok,
+        appMode: resp.ok ? "AG-UI SSE" : undefined,
         detail: resp.ok ? "AG-UI endpoint attivo" : await parseProblemDetail(resp),
       };
     } catch (err) {
@@ -183,6 +190,7 @@ export const aguiAdapter: AgentAdapter = {
         state: {
           tenantId: input.context.tenantId,
           projectId: input.context.projectId,
+          topology: input.context.topology,
         },
       }),
     });
