@@ -99,6 +99,62 @@ export function Sidebar({ activeProfile, health, healthLoading, onRetryHealth }:
     { id: "mcp", label: "MCP Explorer", icon: Wrench, visible: activeProfile.capabilities.mcpTools },
   ];
 
+  const agentProfiles = profiles.filter((p) => p.adapter !== "mcp-http");
+  const mcpProfiles = profiles.filter((p) => p.adapter === "mcp-http");
+
+  const openAddFormFor = (adapter: AdapterKind) => {
+    setNewAdapter(adapter);
+    setNewPath(
+      adapter === "mcp-http"
+        ? "/mcp"
+        : adapter === "spazicrm"
+          ? "/api/v1/chat"
+          : adapter === "ag-ui"
+            ? "/ag-ui"
+            : "/chat",
+    );
+    setShowAddForm(true);
+  };
+
+  const renderProfileCard = (prof: AgentProfile) => {
+    const selected = prof.id === activeProfileId;
+    return (
+      <div
+        key={prof.id}
+        className={cn(
+          "group flex items-start justify-between rounded-lg border p-2.5 transition-colors",
+          selected
+            ? "border-sky-500/40 bg-slate-900"
+            : "border-slate-800/80 bg-slate-950 hover:border-slate-700",
+        )}
+      >
+        <button
+          type="button"
+          onClick={() => selectProfile(prof.id)}
+          className="min-w-0 flex-1 text-left cursor-pointer"
+        >
+          <div className="truncate text-xs font-semibold text-slate-100">{prof.name}</div>
+          <div className="mt-0.5 truncate text-[11px] text-slate-400">
+            {prof.baseUrl || prof.chatPath}
+          </div>
+          <div className="mt-1">
+            <Badge tone={selected ? "info" : "neutral"}>{prof.adapter}</Badge>
+          </div>
+        </button>
+        {prof.id.startsWith("custom-") && (
+          <button
+            type="button"
+            onClick={() => removeProfile(prof.id)}
+            className="ml-1 rounded p-1 text-slate-500 hover:bg-slate-800 hover:text-rose-400 cursor-pointer"
+            aria-label={`Rimuovi ${prof.name}`}
+          >
+            <Trash2 className="h-3.5 w-3.5" />
+          </button>
+        )}
+      </div>
+    );
+  };
+
   const currentPresetValue = `${context.tenantId}|${context.projectId}`;
 
   return (
@@ -183,59 +239,40 @@ export function Sidebar({ activeProfile, health, healthLoading, onRetryHealth }:
 
         <section>
           <div className="mb-2 flex items-center justify-between">
-            <span className="text-[11px] font-semibold uppercase tracking-wider text-slate-400">
-              Agent & MCP Registry
+            <span className="flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wider text-slate-400">
+              <Bot className="h-3.5 w-3.5 text-sky-400" />
+              Agenti ({agentProfiles.length})
             </span>
             <button
               type="button"
-              onClick={() => setShowAddForm((v) => !v)}
+              onClick={() => (showAddForm ? setShowAddForm(false) : openAddFormFor("generic-rest"))}
               className="rounded p-1 text-slate-400 hover:bg-slate-800 hover:text-sky-300 cursor-pointer"
-              title="Aggiungi connessione"
+              title="Aggiungi agente"
             >
               <Plus className="h-3.5 w-3.5" />
             </button>
           </div>
 
-          <div className="space-y-1.5">
-            {profiles.map((prof) => {
-              const selected = prof.id === activeProfileId;
-              return (
-                <div
-                  key={prof.id}
-                  className={cn(
-                    "group flex items-start justify-between rounded-lg border p-2.5 transition-colors",
-                    selected
-                      ? "border-sky-500/40 bg-slate-900"
-                      : "border-slate-800/80 bg-slate-950 hover:border-slate-700",
-                  )}
-                >
-                  <button
-                    type="button"
-                    onClick={() => selectProfile(prof.id)}
-                    className="min-w-0 flex-1 text-left cursor-pointer"
-                  >
-                    <div className="truncate text-xs font-semibold text-slate-100">{prof.name}</div>
-                    <div className="mt-0.5 truncate text-[11px] text-slate-400">
-                      {prof.baseUrl || prof.chatPath}
-                    </div>
-                    <div className="mt-1">
-                      <Badge tone={selected ? "info" : "neutral"}>{prof.adapter}</Badge>
-                    </div>
-                  </button>
-                  {prof.id.startsWith("custom-") && (
-                    <button
-                      type="button"
-                      onClick={() => removeProfile(prof.id)}
-                      className="ml-1 rounded p-1 text-slate-500 hover:bg-slate-800 hover:text-rose-400 cursor-pointer"
-                      aria-label={`Rimuovi ${prof.name}`}
-                    >
-                      <Trash2 className="h-3.5 w-3.5" />
-                    </button>
-                  )}
-                </div>
-              );
-            })}
+          <div className="space-y-1.5">{agentProfiles.map(renderProfileCard)}</div>
+        </section>
+
+        <section className="border-t border-slate-800/80 pt-4">
+          <div className="mb-2 flex items-center justify-between">
+            <span className="flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wider text-slate-400">
+              <Wrench className="h-3.5 w-3.5 text-amber-400" />
+              MCP Server ({mcpProfiles.length})
+            </span>
+            <button
+              type="button"
+              onClick={() => (showAddForm ? setShowAddForm(false) : openAddFormFor("mcp-http"))}
+              className="rounded p-1 text-slate-400 hover:bg-slate-800 hover:text-sky-300 cursor-pointer"
+              title="Aggiungi MCP Server"
+            >
+              <Plus className="h-3.5 w-3.5" />
+            </button>
           </div>
+
+          <div className="space-y-1.5">{mcpProfiles.map(renderProfileCard)}</div>
 
           {showAddForm && (
             <form

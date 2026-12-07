@@ -38,6 +38,8 @@ describe("Agent Chat Workbench UI", () => {
     );
 
     expect(screen.getByText("Agent Chat Workbench")).toBeInTheDocument();
+    expect(screen.getByText(/Agenti \(2\)/)).toBeInTheDocument();
+    expect(screen.getByText(/MCP Server \(1\)/)).toBeInTheDocument();
     expect(screen.getByText("FinOps & Billing")).toBeInTheDocument();
     expect(screen.getByText("Eval Scorecard")).toBeInTheDocument();
     expect(screen.getByLabelText("Tenant e Progetto")).toBeInTheDocument();
