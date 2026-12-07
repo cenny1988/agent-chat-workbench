@@ -30,16 +30,21 @@ cd ../real-estate-crm-agent-poc
 uv run spazicrm serve
 ```
 
-### Collegamento live a `apigw-catalog-mcp` (Scenario MCP Server)
+### Collegamento live a `api-catalog-mcp-server` + `api-catalog-service` (Scenario MCP Server)
 
-Il profilo **API Gateway Catalog MCP** è preconfigurato sul proxy Vite `/proxy/apigw-mcp` verso `http://127.0.0.1:8001/mcp` con handshake standard MCP (`initialize` + `Mcp-Session-Id`). Per provarlo dal vivo, avvia il server in un terzo terminale:
+Il profilo **API Catalog MCP Server** è preconfigurato sul proxy Vite `/proxy/apigw-mcp` verso `http://127.0.0.1:8001/mcp` con handshake standard MCP (`initialize` + `Mcp-Session-Id`). Per provarlo dal vivo, avvia il Catalog Service (`:8003`) e l'adapter MCP (`:8001`):
 
 ```bash
-cd ../apigw-catalog-mcp
-MCP_TRANSPORT=streamable-http MCP_PORT=8001 uv run apigw-catalog-mcp
+# Terminale A — Catalog Service (porta 8003)
+cd ../api-catalog-service
+CATALOG_PUBLISH_TOKEN=dev-catalog-publish-token-change-in-prod-32b uv run api-catalog serve --port 8003
+
+# Terminale B — MCP Server adapter (porta 8001)
+cd ../api-catalog-mcp-server
+CATALOG_SERVICE_URL=http://127.0.0.1:8003 MCP_TRANSPORT=streamable-http MCP_PORT=8001 uv run api-catalog-mcp-server
 ```
 
-Poi seleziona **API Gateway Catalog MCP** nella sidebar e apri la vista **MCP Explorer**.
+Poi seleziona **API Catalog MCP Server** nella sezione **MCP Server** della sidebar e apri la vista **MCP Explorer**.
 
 ### Scenari avanzati v2 supportati
 

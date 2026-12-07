@@ -96,8 +96,8 @@ export const DEFAULT_PROFILES: AgentProfile[] = [
   },
   {
     id: "apigw-catalog-mcp",
-    name: "API Gateway Catalog MCP",
-    description: "Connessione diretta via Vite proxy a apigw-catalog-mcp (MCP_TRANSPORT=streamable-http MCP_PORT=8001).",
+    name: "API Catalog MCP Server",
+    description: "Connessione diretta via Vite proxy a api-catalog-mcp-server (:8001) backed by api-catalog-service (:8003).",
     adapter: "mcp-http",
     baseUrl: "",
     chatPath: "/proxy/apigw-mcp",
