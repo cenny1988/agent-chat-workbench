@@ -61,12 +61,25 @@ export interface NormalizedCitation {
 
 export interface NormalizedGuardrails {
   intervened: boolean;
+  indirectInjectionNeutralized?: boolean;
   inputAction: string;
   outputAction: string;
   groundingScore: number;
   reason?: string;
   piiDetected?: string[];
   deniedTopics?: string[];
+}
+
+export interface NormalizedPendingApproval {
+  id: string;
+  summary: string;
+  reason: string;
+  requiredRole: "manager" | "admin";
+  status: "pending" | "approved" | "rejected";
+  decidedBy?: string | null;
+  decisionComment?: string;
+  payload: Record<string, unknown>;
+  result?: Record<string, unknown> | null;
 }
 
 export interface NormalizedMemoryEvent {
@@ -102,6 +115,7 @@ export interface NormalizedAgentTurn {
   toolCalls: NormalizedToolCall[];
   citations: NormalizedCitation[];
   guardrails?: NormalizedGuardrails;
+  pendingApproval?: NormalizedPendingApproval;
   memoryEvents: NormalizedMemoryEvent[];
   graphSteps: string[];
   usage?: NormalizedUsage;
@@ -201,3 +215,12 @@ export interface EvalReportData {
   all_gates_passed: boolean;
   results: EvalCaseResultData[];
 }
+
+export interface EvalComparisonData {
+  timestamp: string;
+  single: EvalReportData;
+  multi: EvalReportData;
+  deltas: Record<string, number>;
+}
+
+export type FinopsSimLevel = "warning_80" | "downgrade_economy" | "throttle" | "reset_month";

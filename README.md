@@ -30,6 +30,24 @@ cd ../real-estate-crm-agent-poc
 uv run spazicrm serve
 ```
 
+### Collegamento live a `apigw-catalog-mcp` (Scenario MCP Server)
+
+Il profilo **API Gateway Catalog MCP** è preconfigurato sul proxy Vite `/proxy/apigw-mcp` verso `http://127.0.0.1:8001/mcp` con handshake standard MCP (`initialize` + `Mcp-Session-Id`). Per provarlo dal vivo, avvia il server in un terzo terminale:
+
+```bash
+cd ../apigw-catalog-mcp
+MCP_TRANSPORT=streamable-http MCP_PORT=8001 uv run apigw-catalog-mcp
+```
+
+Poi seleziona **API Gateway Catalog MCP** nella sidebar e apri la vista **MCP Explorer**.
+
+### Scenari avanzati v2 supportati
+
+- **Human-in-the-Loop (HITL)**: card inline Approva / Rifiuta in chat con enforcement RBAC (`manager` / `admin`) e creazione atomica del Deal.
+- **Indirect Prompt Injection Defense**: badge dedicato in chat e nel pannello Guardrails quando un payload malevolo nei dati CRM viene neutralizzato.
+- **Simulatore FinOps Margin Guard**: pulsanti live (`Warning 85%`, `Downgrade Economy 115%`, `Throttle 160%`, `Reset Mese`) nella tab **FinOps & Billing** (attivo solo in `APP_MODE=simulated`).
+- **Confronto A/B Topologie**: scorecard affiancata `single` vs `multi` nella tab **Eval Scorecard**.
+
 ## Test e Build
 
 ```bash

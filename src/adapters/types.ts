@@ -4,9 +4,12 @@ import type {
   AgentTopology,
   BillingStatementRow,
   BillingSummaryData,
+  EvalComparisonData,
   EvalReportData,
+  FinopsSimLevel,
   HealthStatus,
   NormalizedAgentTurn,
+  NormalizedPendingApproval,
   RuntimeContext,
 } from "../types/normalized";
 
@@ -41,10 +44,21 @@ export interface AgentAdapter {
     auth: AdapterRequestAuth,
     scopeProjectOnly: boolean,
   ): Promise<string>;
+  simulateFinopsUsage?(
+    auth: AdapterRequestAuth,
+    level: FinopsSimLevel,
+  ): Promise<BillingSummaryData>;
+  decideApproval?(
+    auth: AdapterRequestAuth,
+    approvalId: string,
+    decision: "approve" | "reject",
+    comment?: string,
+  ): Promise<NormalizedPendingApproval>;
   runEvaluation?(
     auth: AdapterRequestAuth,
     topology: AgentTopology,
   ): Promise<EvalReportData>;
+  compareEvaluations?(auth: AdapterRequestAuth): Promise<EvalComparisonData>;
   getLatestEvaluation?(auth: AdapterRequestAuth): Promise<EvalReportData | null>;
   listMcpTools?(auth: AdapterRequestAuth): Promise<McpToolDefinition[]>;
   callMcpTool?(

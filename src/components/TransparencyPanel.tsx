@@ -196,6 +196,11 @@ export function TransparencyPanel({ turn }: TransparencyPanelProps) {
                           />
                         </div>
                       </div>
+                      {turn.guardrails.indirectInjectionNeutralized && (
+                        <div className="rounded-lg border border-amber-700/70 bg-amber-950/50 p-2 text-[11px] font-medium text-amber-200">
+                          Indirect Prompt Injection nei dati CRM neutralizzata prima del prompt LLM.
+                        </div>
+                      )}
                       {turn.guardrails.reason && (
                         <div className="rounded-lg border border-amber-800/60 bg-amber-950/40 p-2 text-[11px] text-amber-200">
                           {turn.guardrails.reason}

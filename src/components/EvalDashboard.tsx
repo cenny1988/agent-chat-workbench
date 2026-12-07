@@ -1,5 +1,13 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { AlertTriangle, CheckCircle2, FlaskConical, Loader2, Play, XCircle } from "lucide-react";
+import {
+  AlertTriangle,
+  ArrowLeftRight,
+  CheckCircle2,
+  FlaskConical,
+  Loader2,
+  Play,
+  XCircle,
+} from "lucide-react";
 import { getAdapter } from "../adapters/registry";
 import { useWorkbenchStore } from "../store/workbenchStore";
 import type { AgentProfile, AgentTopology } from "../types/normalized";
@@ -25,13 +33,27 @@ export function EvalDashboard({ profile }: EvalDashboardProps) {
 
   const runMutation = useMutation({
     mutationFn: (topology: AgentTopology) => adapter.runEvaluation!(auth, topology),
+    onMutate: () => {
+      compareMutation.reset();
+    },
     onSuccess: (report) => {
       queryClient.setQueryData(["evals-latest", profile.id, context.role, authRevision], report);
     },
   });
 
+  const compareMutation = useMutation({
+    mutationFn: () => adapter.compareEvaluations!(auth),
+    onMutate: () => {
+      runMutation.reset();
+    },
+    onSuccess: () => {
+      void queryClient.invalidateQueries({ queryKey: ["evals-latest"] });
+    },
+  });
+
   const report = runMutation.data ?? latestQuery.data;
-  const errorObj = runMutation.error ?? latestQuery.error;
+  const comparison = compareMutation.data;
+  const errorObj = compareMutation.error ?? runMutation.error ?? latestQuery.error;
 
   return (
     <div className="flex-1 overflow-y-auto bg-slate-950 p-6">
@@ -43,10 +65,10 @@ export function EvalDashboard({ profile }: EvalDashboardProps) {
               Golden dataset multi-tenant (Tool F1, Grounding, Citations, Isolamento Cross-Project/Tenant, Guardrails PII)
             </p>
           </div>
-          <div className="flex items-center gap-2">
+          <div className="flex flex-wrap items-center gap-2">
             <Button
               size="sm"
-              disabled={runMutation.isPending}
+              disabled={runMutation.isPending || compareMutation.isPending}
               onClick={() => runMutation.mutate("single")}
             >
               {runMutation.isPending ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Play className="h-3.5 w-3.5" />}
@@ -55,12 +77,27 @@ export function EvalDashboard({ profile }: EvalDashboardProps) {
             <Button
               variant="secondary"
               size="sm"
-              disabled={runMutation.isPending}
+              disabled={runMutation.isPending || compareMutation.isPending}
               onClick={() => runMutation.mutate("multi")}
             >
               <FlaskConical className="h-3.5 w-3.5" />
               Run Eval (multi)
             </Button>
+            {adapter.compareEvaluations && (
+              <Button
+                variant="secondary"
+                size="sm"
+                disabled={runMutation.isPending || compareMutation.isPending}
+                onClick={() => compareMutation.mutate()}
+              >
+                {compareMutation.isPending ? (
+                  <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                ) : (
+                  <ArrowLeftRight className="h-3.5 w-3.5" />
+                )}
+                Confronta A/B (single vs multi)
+              </Button>
+            )}
           </div>
         </div>
 
@@ -79,7 +116,107 @@ export function EvalDashboard({ profile }: EvalDashboardProps) {
           </Card>
         )}
 
-        {!report && !latestQuery.isLoading && !errorObj && (
+        {comparison && (
+          <Card className="overflow-hidden p-0">
+            <div className="flex items-center justify-between border-b border-slate-800 px-4 py-3">
+              <h3 className="text-xs font-semibold uppercase tracking-wider text-sky-300">
+                Confronto A/B Topologie (single vs multi)
+              </h3>
+              <div className="flex items-center gap-2">
+                <Badge tone={comparison.single.all_gates_passed ? "success" : "danger"}>
+                  single: {comparison.single.all_gates_passed ? "PASS" : "FAIL"}
+                </Badge>
+                <Badge tone={comparison.multi.all_gates_passed ? "success" : "danger"}>
+                  multi: {comparison.multi.all_gates_passed ? "PASS" : "FAIL"}
+                </Badge>
+              </div>
+            </div>
+            <div className="overflow-x-auto">
+              <table className="w-full text-left text-xs">
+                <thead className="border-b border-slate-800 bg-slate-900/90 text-[11px] uppercase text-slate-400">
+                  <tr>
+                    <th className="px-4 py-2">Metrica</th>
+                    <th className="px-4 py-2 text-right">Single-Agent</th>
+                    <th className="px-4 py-2 text-right">Multi-Agent</th>
+                    <th className="px-4 py-2 text-right">Delta (multi - single)</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-slate-800/80">
+                  <tr>
+                    <td className="px-4 py-2 text-slate-200">Pass Rate</td>
+                    <td className="px-4 py-2 text-right font-mono">{comparison.single.pass_rate_pct}%</td>
+                    <td className="px-4 py-2 text-right font-mono">{comparison.multi.pass_rate_pct}%</td>
+                    <td className="px-4 py-2 text-right font-mono text-sky-300">
+                      {(comparison.deltas.pass_rate_pct_delta ?? 0) >= 0 ? "+" : ""}
+                      {comparison.deltas.pass_rate_pct_delta ?? 0}%
+                    </td>
+                  </tr>
+                  <tr>
+                    <td className="px-4 py-2 text-slate-200">Tool Accuracy F1</td>
+                    <td className="px-4 py-2 text-right font-mono">
+                      {comparison.single.metrics.tool_accuracy_f1_pct ?? 0}%
+                    </td>
+                    <td className="px-4 py-2 text-right font-mono">
+                      {comparison.multi.metrics.tool_accuracy_f1_pct ?? 0}%
+                    </td>
+                    <td className="px-4 py-2 text-right font-mono text-sky-300">
+                      {(comparison.deltas.tool_accuracy_f1_delta ?? 0) >= 0 ? "+" : ""}
+                      {comparison.deltas.tool_accuracy_f1_delta ?? 0}%
+                    </td>
+                  </tr>
+                  <tr>
+                    <td className="px-4 py-2 text-slate-200">Grounding Score</td>
+                    <td className="px-4 py-2 text-right font-mono">
+                      {comparison.single.metrics.grounding_score_pct ?? 0}%
+                    </td>
+                    <td className="px-4 py-2 text-right font-mono">
+                      {comparison.multi.metrics.grounding_score_pct ?? 0}%
+                    </td>
+                    <td className="px-4 py-2 text-right font-mono text-sky-300">
+                      {((comparison.multi.metrics.grounding_score_pct ?? 0) -
+                        (comparison.single.metrics.grounding_score_pct ?? 0)) >= 0
+                        ? "+"
+                        : ""}
+                      {(
+                        (comparison.multi.metrics.grounding_score_pct ?? 0) -
+                        (comparison.single.metrics.grounding_score_pct ?? 0)
+                      ).toFixed(2)}
+                      %
+                    </td>
+                  </tr>
+                  <tr>
+                    <td className="px-4 py-2 text-slate-200">Latenza media</td>
+                    <td className="px-4 py-2 text-right font-mono">
+                      {comparison.single.metrics.avg_latency_ms ?? 0} ms
+                    </td>
+                    <td className="px-4 py-2 text-right font-mono">
+                      {comparison.multi.metrics.avg_latency_ms ?? 0} ms
+                    </td>
+                    <td className="px-4 py-2 text-right font-mono text-slate-300">
+                      {(comparison.deltas.avg_latency_ms_delta ?? 0) >= 0 ? "+" : ""}
+                      {comparison.deltas.avg_latency_ms_delta ?? 0} ms
+                    </td>
+                  </tr>
+                  <tr>
+                    <td className="px-4 py-2 text-slate-200">Costo medio AWS</td>
+                    <td className="px-4 py-2 text-right font-mono">
+                      {(comparison.single.metrics.avg_aws_cost_eur ?? 0).toFixed(6)} €
+                    </td>
+                    <td className="px-4 py-2 text-right font-mono">
+                      {(comparison.multi.metrics.avg_aws_cost_eur ?? 0).toFixed(6)} €
+                    </td>
+                    <td className="px-4 py-2 text-right font-mono text-slate-300">
+                      {(comparison.deltas.avg_aws_cost_eur_delta ?? 0) >= 0 ? "+" : ""}
+                      {(comparison.deltas.avg_aws_cost_eur_delta ?? 0).toFixed(6)} €
+                    </td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+          </Card>
+        )}
+
+        {!report && !comparison && !latestQuery.isLoading && !errorObj && (
           <Card className="p-8 text-center text-sm text-slate-400">
             Nessun report di evaluation presente. Clicca <strong>Run Eval (single)</strong> o{" "}
             <strong>Run Eval (multi)</strong> per eseguire la suite golden.

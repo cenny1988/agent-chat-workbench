@@ -2,12 +2,15 @@ import type {
   AgentTopology,
   BillingStatementRow,
   BillingSummaryData,
+  EvalComparisonData,
   EvalReportData,
+  FinopsSimLevel,
   HealthStatus,
   NormalizedAgentTurn,
   NormalizedCitation,
   NormalizedGuardrails,
   NormalizedMemoryEvent,
+  NormalizedPendingApproval,
   NormalizedToolCall,
   NormalizedUsage,
 } from "../types/normalized";
@@ -68,6 +71,7 @@ interface RawSpaziChatResponse {
   }>;
   guardrails?: {
     intervened?: boolean;
+    indirect_injection_neutralized?: boolean;
     margin_guard_blocked?: boolean;
     input?: {
       action?: string;
@@ -82,6 +86,17 @@ interface RawSpaziChatResponse {
       pii_detected?: string[];
     };
   };
+  pending_approval?: {
+    id: string;
+    summary: string;
+    reason: string;
+    required_role: "manager" | "admin";
+    status: "pending" | "approved" | "rejected";
+    decided_by?: string | null;
+    decision_comment?: string;
+    payload: Record<string, unknown>;
+    result?: Record<string, unknown> | null;
+  } | null;
   usage_billing?: {
     model_id: string;
     model_tier: string;
@@ -129,12 +144,28 @@ export function normalizeSpaziResponse(raw: RawSpaziChatResponse): NormalizedAge
   const guardrails: NormalizedGuardrails | undefined = g
     ? {
         intervened: Boolean(g.intervened || g.margin_guard_blocked),
+        indirectInjectionNeutralized: Boolean(g.indirect_injection_neutralized),
         inputAction: g.input?.action ?? (g.margin_guard_blocked ? "MARGIN_GUARD_THROTTLED" : "NONE"),
         outputAction: g.output?.action ?? "NONE",
         groundingScore: g.output?.grounding_score ?? 1.0,
         reason: g.input?.reason || g.output?.reason || "",
         piiDetected: [...(g.input?.pii_detected ?? []), ...(g.output?.pii_detected ?? [])],
         deniedTopics: g.input?.denied_topics ?? [],
+      }
+    : undefined;
+
+  const pa = raw.pending_approval;
+  const pendingApproval: NormalizedPendingApproval | undefined = pa
+    ? {
+        id: pa.id,
+        summary: pa.summary,
+        reason: pa.reason,
+        requiredRole: pa.required_role,
+        status: pa.status,
+        decidedBy: pa.decided_by,
+        decisionComment: pa.decision_comment,
+        payload: pa.payload ?? {},
+        result: pa.result,
       }
     : undefined;
 
@@ -167,6 +198,7 @@ export function normalizeSpaziResponse(raw: RawSpaziChatResponse): NormalizedAge
     toolCalls,
     citations,
     guardrails,
+    pendingApproval,
     memoryEvents,
     graphSteps: raw.graph_steps ?? [],
     usage,
@@ -269,6 +301,61 @@ export const spazicrmAdapter: AgentAdapter = {
     return await resp.text();
   },
 
+  async simulateFinopsUsage(auth, level: FinopsSimLevel): Promise<BillingSummaryData> {
+    const base = trimTrailingSlash(auth.profile.baseUrl);
+    const resp = await fetch(`${base}/api/v1/billing/simulate-usage`, {
+      method: "POST",
+      headers: buildHeaders(auth),
+      body: JSON.stringify({ level }),
+    });
+    if (!resp.ok) {
+      throw new Error(await parseProblemDetail(resp));
+    }
+    return (await resp.json()) as BillingSummaryData;
+  },
+
+  async decideApproval(
+    auth,
+    approvalId: string,
+    decision: "approve" | "reject",
+    comment = "",
+  ): Promise<NormalizedPendingApproval> {
+    const base = trimTrailingSlash(auth.profile.baseUrl);
+    const resp = await fetch(`${base}/api/v1/approvals/${encodeURIComponent(approvalId)}/decision`, {
+      method: "POST",
+      headers: buildHeaders(auth),
+      body: JSON.stringify({ decision, comment }),
+    });
+    if (!resp.ok) {
+      throw new Error(await parseProblemDetail(resp));
+    }
+    const data = (await resp.json()) as {
+      approval: {
+        id: string;
+        summary: string;
+        reason: string;
+        required_role: "manager" | "admin";
+        status: "pending" | "approved" | "rejected";
+        decided_by?: string | null;
+        decision_comment?: string;
+        payload: Record<string, unknown>;
+        result?: Record<string, unknown> | null;
+      };
+    };
+    const ap = data.approval;
+    return {
+      id: ap.id,
+      summary: ap.summary,
+      reason: ap.reason,
+      requiredRole: ap.required_role,
+      status: ap.status,
+      decidedBy: ap.decided_by,
+      decisionComment: ap.decision_comment,
+      payload: ap.payload ?? {},
+      result: ap.result,
+    };
+  },
+
   async runEvaluation(auth, topology: AgentTopology): Promise<EvalReportData> {
     const base = trimTrailingSlash(auth.profile.baseUrl);
     const resp = await fetch(`${base}/api/v1/evals/run`, {
@@ -280,6 +367,18 @@ export const spazicrmAdapter: AgentAdapter = {
       throw new Error(await parseProblemDetail(resp));
     }
     return (await resp.json()) as EvalReportData;
+  },
+
+  async compareEvaluations(auth): Promise<EvalComparisonData> {
+    const base = trimTrailingSlash(auth.profile.baseUrl);
+    const resp = await fetch(`${base}/api/v1/evals/compare`, {
+      method: "POST",
+      headers: buildHeaders(auth),
+    });
+    if (!resp.ok) {
+      throw new Error(await parseProblemDetail(resp));
+    }
+    return (await resp.json()) as EvalComparisonData;
   },
 
   async getLatestEvaluation(auth): Promise<EvalReportData | null> {

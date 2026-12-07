@@ -4,13 +4,16 @@ import remarkGfm from "remark-gfm";
 import {
   AlertTriangle,
   BookOpen,
+  CheckCircle2,
   Coins,
   Loader2,
   RotateCcw,
   Send,
   ShieldAlert,
+  ShieldCheck,
   Sparkles,
   Wrench,
+  XCircle,
 } from "lucide-react";
 import { getAdapter } from "../adapters/registry";
 import { useWorkbenchStore } from "../store/workbenchStore";
@@ -30,6 +33,7 @@ export function ChatPane({ profile }: ChatPaneProps) {
     turnsByProfile,
     selectedTurnId,
     appendTurn,
+    updateTurnApproval,
     startNewSession,
     selectTurn,
   } = useWorkbenchStore();
@@ -38,6 +42,8 @@ export function ChatPane({ profile }: ChatPaneProps) {
 
   const [prompt, setPrompt] = useState("");
   const [sending, setSending] = useState(false);
+  const [decidingApprovalId, setDecidingApprovalId] = useState<string | null>(null);
+  const [approvalErrors, setApprovalErrors] = useState<Record<string, string>>({});
   const bottomRef = useRef<HTMLDivElement | null>(null);
   const turns = turnsByProfile[profile.id] ?? [];
 
@@ -89,6 +95,36 @@ export function ChatPane({ profile }: ChatPaneProps) {
       });
     } finally {
       setSending(false);
+    }
+  };
+
+  const handleApprovalDecision = async (
+    turnId: string,
+    approvalId: string,
+    decision: "approve" | "reject",
+  ) => {
+    const adapter = getAdapter(profile.adapter);
+    if (!adapter.decideApproval || decidingApprovalId) return;
+    setDecidingApprovalId(approvalId);
+    setApprovalErrors((prev) => {
+      const next = { ...prev };
+      delete next[approvalId];
+      return next;
+    });
+    try {
+      const updated = await adapter.decideApproval(
+        { profile, context, bearerToken },
+        approvalId,
+        decision,
+      );
+      updateTurnApproval(profile.id, turnId, updated);
+    } catch (err) {
+      setApprovalErrors((prev) => ({
+        ...prev,
+        [approvalId]: err instanceof Error ? err.message : "Errore durante la decisione HITL.",
+      }));
+    } finally {
+      setDecidingApprovalId(null);
     }
   };
 
@@ -190,6 +226,89 @@ export function ChatPane({ profile }: ChatPaneProps) {
                   </div>
                 )}
 
+                {turn.role === "assistant" && turn.pendingApproval && (
+                  <div
+                    onClick={(e) => e.stopPropagation()}
+                    className="mt-3 rounded-xl border border-amber-500/40 bg-amber-950/30 p-3 text-xs"
+                  >
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <span className="font-semibold text-amber-200">
+                        Approvazione Human-in-the-Loop ({turn.pendingApproval.id})
+                      </span>
+                      <Badge
+                        tone={
+                          turn.pendingApproval.status === "approved"
+                            ? "success"
+                            : turn.pendingApproval.status === "rejected"
+                              ? "danger"
+                              : "warning"
+                        }
+                      >
+                        {turn.pendingApproval.status === "approved"
+                          ? "Approvata"
+                          : turn.pendingApproval.status === "rejected"
+                            ? "Rifiutata"
+                            : "In attesa"}
+                      </Badge>
+                    </div>
+                    <p className="mt-1.5 font-medium text-slate-100">{turn.pendingApproval.summary}</p>
+                    <p className="mt-1 text-[11px] text-slate-300">
+                      {turn.pendingApproval.reason} · Ruolo richiesto:{" "}
+                      <code className="text-amber-300">{turn.pendingApproval.requiredRole}</code>
+                    </p>
+
+                    {turn.pendingApproval.status === "pending" && (
+                      <div className="mt-2.5 flex flex-wrap items-center gap-2">
+                        <Button
+                          size="sm"
+                          disabled={Boolean(decidingApprovalId)}
+                          onClick={() =>
+                            void handleApprovalDecision(turn.id, turn.pendingApproval!.id, "approve")
+                          }
+                        >
+                          <CheckCircle2 className="h-3.5 w-3.5" />
+                          Approva proposta
+                        </Button>
+                        <Button
+                          size="sm"
+                          variant="danger"
+                          disabled={Boolean(decidingApprovalId)}
+                          onClick={() =>
+                            void handleApprovalDecision(turn.id, turn.pendingApproval!.id, "reject")
+                          }
+                        >
+                          <XCircle className="h-3.5 w-3.5" />
+                          Rifiuta
+                        </Button>
+                      </div>
+                    )}
+
+                    {turn.pendingApproval.status === "approved" && (
+                      <div className="mt-2 text-[11px] text-emerald-300">
+                        Approvata da <code>{turn.pendingApproval.decidedBy ?? context.actorId}</code>
+                        {typeof turn.pendingApproval.result?.deal_id === "string" && (
+                          <>
+                            {" "}
+                            · Deal creato: <code>{turn.pendingApproval.result.deal_id}</code>
+                          </>
+                        )}
+                      </div>
+                    )}
+
+                    {turn.pendingApproval.status === "rejected" && (
+                      <div className="mt-2 text-[11px] text-rose-300">
+                        Rifiutata da <code>{turn.pendingApproval.decidedBy ?? context.actorId}</code>
+                      </div>
+                    )}
+
+                    {approvalErrors[turn.pendingApproval.id] && (
+                      <div className="mt-2 rounded-lg border border-rose-700/70 bg-rose-950/60 px-2.5 py-1.5 text-[11px] text-rose-200">
+                        {approvalErrors[turn.pendingApproval.id]}
+                      </div>
+                    )}
+                  </div>
+                )}
+
                 {turn.role === "assistant" && (
                   <div className="mt-3 flex flex-wrap items-center gap-1.5 border-t border-slate-800/90 pt-2">
                     <Badge tone="neutral">
@@ -200,6 +319,12 @@ export function ChatPane({ profile }: ChatPaneProps) {
                       <Badge tone="info">
                         <BookOpen className="h-3 w-3" />
                         {turn.citations.length} fonti KB
+                      </Badge>
+                    )}
+                    {turn.guardrails?.indirectInjectionNeutralized && (
+                      <Badge tone="warning">
+                        <ShieldCheck className="h-3 w-3" />
+                        Indirect Injection Neutralizzata
                       </Badge>
                     )}
                     {turn.guardrails?.intervened && (

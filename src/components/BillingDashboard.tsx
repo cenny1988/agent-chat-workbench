@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { useQuery } from "@tanstack/react-query";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
   AlertTriangle,
   CheckCircle2,
@@ -9,10 +9,11 @@ import {
   RefreshCw,
   ShieldAlert,
   TrendingUp,
+  Zap,
 } from "lucide-react";
 import { getAdapter } from "../adapters/registry";
 import { useWorkbenchStore } from "../store/workbenchStore";
-import type { AgentProfile } from "../types/normalized";
+import type { AgentProfile, FinopsSimLevel } from "../types/normalized";
 import { Badge, Button, Card } from "./ui/primitives";
 
 interface BillingDashboardProps {
@@ -24,8 +25,21 @@ export function BillingDashboard({ profile }: BillingDashboardProps) {
   const bearerToken = bearerTokensByProfile[profile.id] ?? "";
   const [scopeProjectOnly, setScopeProjectOnly] = useState(true);
   const [exportError, setExportError] = useState<string | null>(null);
+  const queryClient = useQueryClient();
   const adapter = getAdapter(profile.adapter);
   const auth = { profile, context, bearerToken };
+
+  const simMutation = useMutation({
+    mutationFn: (level: FinopsSimLevel) => adapter.simulateFinopsUsage!(auth, level),
+    onSuccess: (updatedSummary) => {
+      queryClient.setQueryData(
+        ["billing-summary", profile.id, context.tenantId, context.projectId, context.role, scopeProjectOnly, authRevision],
+        updatedSummary,
+      );
+      void queryClient.invalidateQueries({ queryKey: ["billing-summary"] });
+      void queryClient.invalidateQueries({ queryKey: ["billing-statement"] });
+    },
+  });
 
   const summaryQuery = useQuery({
     queryKey: ["billing-summary", profile.id, context.tenantId, context.projectId, context.role, scopeProjectOnly, authRevision],
@@ -168,7 +182,15 @@ export function BillingDashboard({ profile }: BillingDashboardProps) {
                   <ShieldAlert className="h-4 w-4 text-sky-400" />
                 </div>
                 <div className="mt-2 flex flex-wrap items-center gap-1.5">
-                  <Badge tone={summary.margin_guard.status === "OK" ? "success" : "warning"}>
+                  <Badge
+                    tone={
+                      summary.margin_guard.status === "OK"
+                        ? "success"
+                        : summary.margin_guard.status === "THROTTLED"
+                          ? "danger"
+                          : "warning"
+                    }
+                  >
                     {summary.margin_guard.status}
                   </Badge>
                   <Badge tone={summary.chain_integrity_valid ? "success" : "danger"}>
@@ -181,6 +203,63 @@ export function BillingDashboard({ profile }: BillingDashboardProps) {
                 </div>
               </Card>
             </div>
+
+            {adapter.simulateFinopsUsage && (
+              <Card>
+                <div className="flex flex-wrap items-center justify-between gap-3">
+                  <div>
+                    <div className="flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wider text-amber-300">
+                      <Zap className="h-3.5 w-3.5" />
+                      Simulatore Margin Guard (dev / simulated)
+                    </div>
+                    <p className="mt-0.5 text-[11px] text-slate-400">
+                      Testa dal vivo le soglie FinOps: downgrade automatico a Claude Haiku (115%) o throttle (160%). Richiede ruolo <code>admin</code>.
+                    </p>
+                  </div>
+                  <div className="flex flex-wrap items-center gap-1.5">
+                    <Button
+                      size="sm"
+                      variant="secondary"
+                      disabled={simMutation.isPending}
+                      onClick={() => simMutation.mutate("warning_80")}
+                    >
+                      Warning 85%
+                    </Button>
+                    <Button
+                      size="sm"
+                      variant="secondary"
+                      disabled={simMutation.isPending}
+                      onClick={() => simMutation.mutate("downgrade_economy")}
+                    >
+                      Downgrade Economy (115%)
+                    </Button>
+                    <Button
+                      size="sm"
+                      variant="danger"
+                      disabled={simMutation.isPending}
+                      onClick={() => simMutation.mutate("throttle")}
+                    >
+                      Throttle (160%)
+                    </Button>
+                    <Button
+                      size="sm"
+                      variant="ghost"
+                      disabled={simMutation.isPending}
+                      onClick={() => simMutation.mutate("reset_month")}
+                    >
+                      Reset Mese
+                    </Button>
+                  </div>
+                </div>
+                {simMutation.isError && (
+                  <div className="mt-2.5 rounded-lg border border-rose-800 bg-rose-950/50 px-3 py-2 text-xs text-rose-200">
+                    {simMutation.error instanceof Error
+                      ? simMutation.error.message
+                      : "Impossibile simulare il consumo FinOps."}
+                  </div>
+                )}
+              </Card>
+            )}
 
             <Card>
               <h3 className="mb-3 text-xs font-semibold uppercase tracking-wider text-slate-300">

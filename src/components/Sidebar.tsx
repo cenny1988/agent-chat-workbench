@@ -200,7 +200,9 @@ export function Sidebar({ activeProfile, health, healthLoading }: SidebarProps) 
                     className="min-w-0 flex-1 text-left cursor-pointer"
                   >
                     <div className="truncate text-xs font-semibold text-slate-100">{prof.name}</div>
-                    <div className="mt-0.5 truncate text-[11px] text-slate-400">{prof.baseUrl}</div>
+                    <div className="mt-0.5 truncate text-[11px] text-slate-400">
+                      {prof.baseUrl || prof.chatPath}
+                    </div>
                     <div className="mt-1">
                       <Badge tone={selected ? "info" : "neutral"}>{prof.adapter}</Badge>
                     </div>

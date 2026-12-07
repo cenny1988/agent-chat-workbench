@@ -3,11 +3,26 @@ import type { HealthStatus, NormalizedAgentTurn } from "../types/normalized";
 import { parseProblemDetail, trimTrailingSlash } from "./http";
 import type { AdapterRequestAuth, AgentAdapter, SendMessageInput } from "./types";
 
-function buildMcpHeaders(auth: AdapterRequestAuth): Record<string, string> {
+const mcpSessionsByKey = new Map<string, string>();
+const inFlightInits = new Map<string, Promise<string | undefined>>();
+
+function resolveMcpUrl(auth: AdapterRequestAuth): string {
+  const base = trimTrailingSlash(auth.profile.baseUrl);
+  return `${base}${auth.profile.chatPath || ""}`;
+}
+
+function sessionCacheKey(auth: AdapterRequestAuth, url: string): string {
+  return `${auth.profile.id}|${url}|${auth.bearerToken?.trim() ?? ""}`;
+}
+
+function buildMcpHeaders(auth: AdapterRequestAuth, sessionId?: string): Record<string, string> {
   const headers: Record<string, string> = {
     "Content-Type": "application/json",
     Accept: "application/json, text/event-stream",
   };
+  if (sessionId) {
+    headers["Mcp-Session-Id"] = sessionId;
+  }
   if (auth.bearerToken?.trim()) {
     headers.Authorization = `Bearer ${auth.bearerToken.trim()}`;
   } else if (auth.profile.capabilities.multiTenantContext) {
@@ -44,15 +59,77 @@ async function parseJsonRpcResponse(resp: Response): Promise<{
   };
 }
 
+async function ensureMcpSession(auth: AdapterRequestAuth): Promise<string | undefined> {
+  const url = resolveMcpUrl(auth);
+  const cacheKey = sessionCacheKey(auth, url);
+  const existing = mcpSessionsByKey.get(cacheKey);
+  if (existing) {
+    return existing;
+  }
+  const pending = inFlightInits.get(cacheKey);
+  if (pending) {
+    return pending;
+  }
+
+  const initPromise = (async () => {
+    try {
+      const initResp = await fetch(url, {
+        method: "POST",
+        headers: buildMcpHeaders(auth),
+        body: JSON.stringify({
+          jsonrpc: "2.0",
+          id: `init-${crypto.randomUUID()}`,
+          method: "initialize",
+          params: {
+            protocolVersion: "2025-03-26",
+            capabilities: {},
+            clientInfo: { name: "agent-chat-workbench", version: "0.1.0" },
+          },
+        }),
+      });
+      const sessionId = initResp.headers?.get("mcp-session-id") ?? undefined;
+      if (initResp.ok && sessionId) {
+        mcpSessionsByKey.set(cacheKey, sessionId);
+        await fetch(url, {
+          method: "POST",
+          headers: buildMcpHeaders(auth, sessionId),
+          body: JSON.stringify({
+            jsonrpc: "2.0",
+            method: "notifications/initialized",
+            params: {},
+          }),
+        }).catch(() => undefined);
+        return sessionId;
+      }
+    } catch {
+      return undefined;
+    } finally {
+      inFlightInits.delete(cacheKey);
+    }
+    return undefined;
+  })();
+
+  inFlightInits.set(cacheKey, initPromise);
+  return initPromise;
+}
+
+export function clearMcpSessionCache(): void {
+  mcpSessionsByKey.clear();
+  inFlightInits.clear();
+}
+
 async function mcpRpcCall(
   auth: AdapterRequestAuth,
   method: string,
   params: Record<string, unknown>,
+  allowSessionRetry = true,
 ): Promise<unknown> {
-  const url = trimTrailingSlash(auth.profile.baseUrl) + (auth.profile.chatPath || "");
+  const url = resolveMcpUrl(auth);
+  const cacheKey = sessionCacheKey(auth, url);
+  const sessionId = await ensureMcpSession(auth);
   const resp = await fetch(url, {
     method: "POST",
-    headers: buildMcpHeaders(auth),
+    headers: buildMcpHeaders(auth, sessionId),
     body: JSON.stringify({
       jsonrpc: "2.0",
       id: crypto.randomUUID(),
@@ -60,6 +137,10 @@ async function mcpRpcCall(
       params,
     }),
   });
+  if (resp.status === 404 && sessionId && allowSessionRetry) {
+    mcpSessionsByKey.delete(cacheKey);
+    return mcpRpcCall(auth, method, params, false);
+  }
   if (!resp.ok) {
     throw new Error(await parseProblemDetail(resp));
   }

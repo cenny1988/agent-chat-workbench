@@ -1,7 +1,12 @@
 import { create } from "zustand";
 import { persist } from "zustand/middleware";
 import { DEFAULT_PROFILES } from "../adapters/registry";
-import type { AgentProfile, NormalizedAgentTurn, RuntimeContext } from "../types/normalized";
+import type {
+  AgentProfile,
+  NormalizedAgentTurn,
+  NormalizedPendingApproval,
+  RuntimeContext,
+} from "../types/normalized";
 
 export type WorkbenchView = "chat" | "billing" | "evals" | "mcp";
 
@@ -42,6 +47,7 @@ interface WorkbenchState {
   setBearerToken: (token: string, profileId?: string) => void;
   getActiveBearerToken: () => string;
   appendTurn: (profileId: string, turn: NormalizedAgentTurn) => void;
+  updateTurnApproval: (profileId: string, turnId: string, approval: NormalizedPendingApproval) => void;
   startNewSession: () => void;
   selectTurn: (turnId: string | null) => void;
 }
@@ -146,6 +152,19 @@ export const useWorkbenchStore = create<WorkbenchState>()(
           };
         }),
 
+      updateTurnApproval: (profileId, turnId, approval) =>
+        set((state) => {
+          const current = state.turnsByProfile[profileId] ?? [];
+          return {
+            turnsByProfile: {
+              ...state.turnsByProfile,
+              [profileId]: current.map((t) =>
+                t.id === turnId ? { ...t, pendingApproval: approval } : t,
+              ),
+            },
+          };
+        }),
+
       startNewSession: () => {
         const newSessionId = `web-session-${Date.now().toString(36)}`;
         set((state) => ({
@@ -167,6 +186,20 @@ export const useWorkbenchStore = create<WorkbenchState>()(
         activeProfileId: state.activeProfileId,
         context: state.context,
       }),
+      merge: (persisted, current) => {
+        const saved = persisted as Partial<WorkbenchState> | undefined;
+        const customProfiles = (saved?.profiles ?? []).filter((p) => p.id.startsWith("custom-"));
+        const mergedProfiles = [...DEFAULT_PROFILES, ...customProfiles];
+        const validActiveId = mergedProfiles.some((p) => p.id === saved?.activeProfileId)
+          ? (saved?.activeProfileId as string)
+          : current.activeProfileId;
+        return {
+          ...current,
+          ...saved,
+          profiles: mergedProfiles,
+          activeProfileId: validActiveId,
+        };
+      },
     },
   ),
 );
