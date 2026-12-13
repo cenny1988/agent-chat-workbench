@@ -16,7 +16,7 @@ Console web React/TypeScript standalone e agnostica al dominio per interagire co
   - `src/adapters/` (`types.ts`, `registry.ts`, `http.ts`, `spazicrmAdapter.ts`, `aguiAdapter.ts`, `mcpHttpAdapter.ts`, `genericRestAdapter.ts`).
   - `src/components/` (`Sidebar.tsx`, `ChatPane.tsx`, `TransparencyPanel.tsx`, `BillingDashboard.tsx`, `EvalDashboard.tsx`, `McpExplorer.tsx`, `ui/primitives.tsx`).
   - `tests/` (`setup.ts`, `adapters.test.ts`, `store.test.ts`, `App.test.tsx`).
-  - `.github/workflows/doc-gate.yml` - gate CI bloccante sui file canonici `/doc`.
+  - `.github/workflows/doc-gate.yml` - gate CI bloccante sui file canonici `/doc` (e divieto cartella `docs/`).
 
 | File | Contenuto |
 |---|---|

@@ -15,4 +15,4 @@
 
 - **MUST** non persistere mai Bearer token o credenziali su `localStorage` o nelle query key di TanStack Query (usare `authRevision` per invalidare).
 - **MUST** validare gli URL custom con `isValidHttpUrl` (`http:`/`https:` soltanto).
-- **MUST** mantenere aggiornati i file canonici `/doc` a ogni modifica funzionale (verificato da `.github/workflows/doc-gate.yml`).
+- **MUST** mantenere aggiornati i file canonici `/doc` a ogni modifica funzionale e non introdurre cartelle `docs/` parallele (verificato da `.github/workflows/doc-gate.yml`).
